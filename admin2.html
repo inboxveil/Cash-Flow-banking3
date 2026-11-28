@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Apex Trust Bank — Admin Console</title>
+<title>Apex Trust Bank — Admin Operations</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -22,13 +22,18 @@
   --amber:#d97706;
   --amber-bg:#fffbeb;
   --red-bg:#fef2f2;
-  --shadow:0 10px 25px -5px rgba(15,23,42,.07);
+  --shadow:0 10px 25px -5px rgba(15,23,42,.08);
 }
 *{box-sizing:border-box}
 body{margin:0;font-family:"DM Sans",system-ui,sans-serif;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer;transition:all .16s ease}
 .hidden{display:none!important}
+
+/* Auth Gate */
+.auth-screen{min-height:100svh;background:var(--navy);display:grid;place-items:center;padding:1.25rem}
+.auth-card{width:100%;max-width:26rem;background:#fff;border-radius:1.25rem;padding:2rem 1.75rem;box-shadow:0 25px 50px -12px rgba(0,0,0,.45)}
+.auth-err{background:var(--red-bg);color:var(--crimson);padding:.65rem .85rem;border-radius:.65rem;font-size:.84rem;font-weight:600;margin-top:.85rem}
 
 /* Layout */
 .layout{display:flex;min-height:100svh}
@@ -53,7 +58,7 @@ button{cursor:pointer;transition:all .16s ease}
 /* Topbar */
 .topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:.75rem 1.4rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .conn-pill{display:inline-flex;align-items:center;gap:.45rem;padding:.32rem .75rem;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--green-bg);color:var(--green)}
-.conn-pill.warn{background:var(--amber-bg);color:var(--amber)}
+.conn-pill.err{background:var(--red-bg);color:var(--crimson)}
 .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
 
 .content{max-width:76rem;width:100%;margin:0 auto;padding:1.5rem 1.4rem 3rem}
@@ -79,13 +84,13 @@ input:focus,select:focus{outline:none;border-color:var(--navy2);background:#fff;
 .btn{border:0;border-radius:.72rem;padding:.68rem 1.05rem;font-weight:600;font-size:.88rem;display:inline-flex;align-items:center;justify-content:center;gap:.45rem}
 .btn-primary{background:var(--crimson);color:#fff;box-shadow:0 4px 12px rgba(196,18,48,.22)}
 .btn-primary:hover{background:var(--crimson-hover);transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.55;pointer-events:none}
 .btn-dark{background:var(--navy);color:#fff}
 .btn-dark:hover{background:var(--navy2)}
 .btn-outline{background:#fff;color:var(--ink);border:1px solid #cbd5e1}
 .btn-outline:hover{background:#f8fafc}
 .btn-sm{padding:.42rem .75rem;font-size:.8rem;border-radius:.55rem}
 
-/* Tier Preset Pills */
 .preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.5rem}
 .preset-card{border:1px solid var(--border);background:#f8fafc;border-radius:.8rem;padding:.75rem;text-align:left}
 .preset-card:hover{border-color:#94a3b8;background:#fff}
@@ -93,7 +98,6 @@ input:focus,select:focus{outline:none;border-color:var(--navy2);background:#fff;
 .preset-card b{display:block;font-size:.88rem;color:var(--ink)}
 .preset-card small{display:block;font-size:.74rem;color:var(--slate);margin-top:.15rem}
 
-/* Tables & Lists */
 .table-wrap{overflow-x:auto;margin-top:.8rem}
 table{width:100%;border-collapse:collapse;font-size:.86rem}
 th{text-align:left;padding:.7rem .75rem;background:#f8fafc;color:var(--slate);font-weight:700;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border)}
@@ -124,33 +128,52 @@ tr:hover td{background:#f8fafc}
 </head>
 <body>
 
-<div class="layout">
+<!-- MANDATORY ADMIN AUTHENTICATION GATE -->
+<div id="authGate" class="auth-screen">
+  <div class="auth-card">
+    <div class="brand" style="padding:0;color:var(--ink)"><span class="mark">▣</span> Apex Trust Bank</div>
+    <h2 style="margin:1.1rem 0 .25rem;font-size:1.45rem">Admin Operations Sign-In</h2>
+    <p style="margin:0;font-size:.86rem;color:var(--slate)">Authorized staff only. Requires verified Firebase <code>admin</code> custom claim.</p>
+
+    <form id="adminLoginForm" onsubmit="handleAdminLogin(event)">
+      <label>Admin Email</label>
+      <input type="email" id="loginEmail" placeholder="admin@apextrust.com" required>
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="••••••••" required>
+      <div id="loginError" class="auth-err hidden"></div>
+      <button type="submit" id="loginBtn" class="btn btn-primary" style="width:100%;margin-top:1.15rem">Authenticate Session</button>
+    </form>
+  </div>
+</div>
+
+<!-- LIVE ADMIN CONSOLE -->
+<div id="adminApp" class="layout hidden">
   <aside class="sidebar" id="sidebar">
     <div class="brand"><span class="mark">▣</span> Apex Trust Bank</div>
-    <div><span class="role-tag">Admin Operations</span></div>
+    <div><span class="role-tag">Verified Admin</span></div>
 
-    <div class="nav-grp">Management</div>
-    <button class="nav-btn active" data-tab="generator" onclick="switchView('generator',this)">
+    <div class="nav-grp">Operations</div>
+    <button class="nav-btn active" data-tab="users" onclick="switchView('users',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Live Client Accounts</span>
+    </button>
+    <button class="nav-btn" data-tab="transactions" onclick="switchView('transactions',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg>
-      <span>Transaction Generator</span>
+      <span>Post / Generate Txs</span>
     </button>
     <button class="nav-btn" data-tab="limits" onclick="switchView('limits',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
       <span>Limits & Fee Overrides</span>
     </button>
-    <button class="nav-btn" data-tab="users" onclick="switchView('users',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      <span>Users & Accounts</span>
-    </button>
     <button class="nav-btn" data-tab="ledger" onclick="switchView('ledger',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
-      <span>Selected User Ledger</span>
+      <span>Client Ledger & Approvals</span>
     </button>
 
-    <div style="margin-top:auto;padding-top:1rem;border-top:1px solid rgba(255,255,255,.1);font-size:.76rem;color:rgba(255,255,255,.55)">
-      <div>Project ID:</div>
-      <b style="color:#fff">project-7545066399328472614</b>
-      <button class="btn btn-outline btn-sm" style="width:100%;margin-top:.75rem;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.15)" onclick="syncUsers()">↻ Refresh Firebase Users</button>
+    <div style="margin-top:auto;padding-top:1rem;border-top:1px solid rgba(255,255,255,.1);font-size:.76rem;color:rgba(255,255,255,.65)">
+      <div>Signed in as:</div>
+      <b style="color:#fff;word-break:break-all" id="adminEmailLabel">—</b>
+      <button class="btn btn-outline btn-sm" style="width:100%;margin-top:.75rem;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.15)" onclick="adminSignOut()">Sign Out</button>
     </div>
   </aside>
 
@@ -158,359 +181,52 @@ tr:hover td{background:#f8fafc}
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:.75rem">
         <button class="mob-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
-        <strong style="font-size:1.05rem" id="pageTitle">Transaction History Generator</strong>
+        <strong style="font-size:1.05rem" id="pageTitle">Live Client Accounts</strong>
       </div>
       <div style="display:flex;align-items:center;gap:.65rem">
-        <span class="conn-pill" id="connStatus"><span class="dot"></span> Connecting Firebase...</span>
+        <span class="conn-pill" id="connStatus"><span class="dot"></span> Live Firestore Stream</span>
       </div>
     </header>
 
     <div class="content">
       <div class="grid4">
         <div class="card kpi">
-          <small>Loaded Users</small>
+          <small>Registered Clients</small>
           <b id="kpiUsers">0</b>
-          <span>Firestore & RTDB synced</span>
+          <span>Real-time Firestore sync</span>
         </div>
         <div class="card kpi">
           <small>Selected Client</small>
           <b id="kpiClient" style="font-size:1.15rem;padding-top:.2rem">—</b>
-          <span id="kpiAcct">No account selected</span>
+          <span id="kpiAcct">Select a client below</span>
         </div>
         <div class="card kpi">
-          <small>Current Balance</small>
+          <small>Live Balance</small>
           <b id="kpiBal">$0.00</b>
           <span id="kpiStatus">Status: —</span>
         </div>
         <div class="card kpi">
-          <small>Active Tier & Wire Cap</small>
+          <small>Tier & Daily Wire Cap</small>
           <b id="kpiTier" style="font-size:1.25rem;padding-top:.15rem">Essential</b>
-          <span id="kpiWireCap">Daily Cap: $10,000</span>
+          <span id="kpiWireCap">Cap: $10,000</span>
         </div>
       </div>
 
+      <!-- Target Selector -->
       <div class="card" style="margin-bottom:1.25rem;padding:.95rem 1.2rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.85rem">
         <div style="display:flex;align-items:center;gap:.75rem;flex:1;min-width:16rem">
-          <span style="font-size:.82rem;font-weight:700;color:var(--slate);white-space:nowrap">ACTIVE TARGET:</span>
-          <select id="userSelect" onchange="selectUser(this.value)" style="margin:0;max-width:26rem"></select>
+          <span style="font-size:.82rem;font-weight:700;color:var(--slate);white-space:nowrap">ACTIVE CLIENT:</span>
+          <select id="userSelect" onchange="selectUser(this.value)" style="margin:0;max-width:28rem"></select>
         </div>
-        <div style="display:flex;gap:.5rem">
-          <button type="button" class="btn btn-outline btn-sm" onclick="createDemoUser()">+ New Test Client</button>
-          <button type="button" class="btn btn-outline btn-sm" onclick="syncUsers()">↻ Sync Firebase</button>
-        </div>
+        <span style="font-size:.8rem;color:var(--slate)">Changes write directly to Firestore & RTDB</span>
       </div>
 
-      <!-- VIEW 1: TRANSACTION HISTORY GENERATOR -->
-      <section id="view-generator">
-        <div class="grid2">
-          <div class="card">
-            <h3 style="margin:0 0 .25rem">1. Configure Transaction Batch</h3>
-            <p style="margin:0 0 1rem;font-size:.84rem;color:var(--slate)">Generate realistic historical entries or craft custom transactions.</p>
-
-            <div class="tabs">
-              <button type="button" class="tab on" id="tabBulk" onclick="setGenMode('bulk')">Bulk Auto-Generator</button>
-              <button type="button" class="tab" id="tabSingle" onclick="setGenMode('single')">Custom Single Entry</button>
-            </div>
-
-            <div id="bulkForm">
-              <div class="row2">
-                <div>
-                  <label>Number of Transactions</label>
-                  <input type="number" id="genCount" value="10" min="1" max="100">
-                </div>
-                <div>
-                  <label>Direction Mix</label>
-                  <select id="genMix">
-                    <option value="mixed">Mixed (Credits & Debits)</option>
-                    <option value="credits">Credits / Deposits Only (+)</option>
-                    <option value="debits">Debits / Transfers Only (-)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="row2">
-                <div>
-                  <label>Min Amount</label>
-                  <input type="number" id="genMin" value="150" min="1">
-                </div>
-                <div>
-                  <label>Max Amount</label>
-                  <input type="number" id="genMax" value="18500" min="5">
-                </div>
-              </div>
-
-              <div class="row2">
-                <div>
-                  <label>Start Date</label>
-                  <input type="date" id="genStart">
-                </div>
-                <div>
-                  <label>End Date</label>
-                  <input type="date" id="genEnd">
-                </div>
-              </div>
-
-              <div class="row2">
-                <div>
-                  <label>Transaction Category</label>
-                  <select id="genCategory">
-                    <option value="all">All Banking Types</option>
-                    <option value="Wire">International Wire</option>
-                    <option value="Intra-Bank">Intra-Bank Transfer</option>
-                    <option value="Deposit">Payroll / Direct Deposit</option>
-                    <option value="Bill payment">Utility & Bill Payment</option>
-                    <option value="Crypto deposit">Crypto Deposit</option>
-                  </select>
-                </div>
-                <div>
-                  <label>Status Distribution</label>
-                  <select id="genStatus">
-                    <option value="mostly_ok">90% Successful / 10% Pending</option>
-                    <option value="all_ok">100% Successful</option>
-                    <option value="all_pend">100% Pending</option>
-                  </select>
-                </div>
-              </div>
-
-              <button type="button" class="btn btn-dark" style="width:100%;margin-top:1.1rem" onclick="generateBulkPreview()">Generate Preview Batch</button>
-            </div>
-
-            <div id="singleForm" class="hidden">
-              <div class="row2">
-                <div>
-                  <label>Direction</label>
-                  <select id="sDir">
-                    <option value="credit">Credit (+ Inflow)</option>
-                    <option value="debit">Debit (- Outflow)</option>
-                  </select>
-                </div>
-                <div>
-                  <label>Amount</label>
-                  <input type="number" id="sAmount" value="2500" step="0.01" min="0.01">
-                </div>
-              </div>
-
-              <div class="row2">
-                <div>
-                  <label>Transaction Type</label>
-                  <select id="sType">
-                    <option>Wire</option>
-                    <option>Intra-Bank</option>
-                    <option>Deposit</option>
-                    <option>Bill payment</option>
-                    <option>Crypto deposit</option>
-                  </select>
-                </div>
-                <div>
-                  <label>Status</label>
-                  <select id="sStatus">
-                    <option>Successful</option>
-                    <option>Pending</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="row2">
-                <div>
-                  <label>Beneficiary / Sender Name</label>
-                  <input type="text" id="sBen" placeholder="e.g. Vanguard Institutional">
-                </div>
-                <div>
-                  <label>Bank / Account Details</label>
-                  <input type="text" id="sBank" placeholder="e.g. Apex Trust Bank • 8841209">
-                </div>
-              </div>
-
-              <div class="row2">
-                <div>
-                  <label>Date & Time</label>
-                  <input type="datetime-local" id="sDate">
-                </div>
-                <div>
-                  <label>Description / Memo</label>
-                  <input type="text" id="sDesc" placeholder="e.g. Q4 Retainer Settlement">
-                </div>
-              </div>
-
-              <button type="button" class="btn btn-dark" style="width:100%;margin-top:1.1rem" onclick="addSinglePreview()">+ Add to Staged Batch</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
-              <div>
-                <h3 style="margin:0">2. Staged Transactions Preview (<span id="stagedCountLabel">0</span>)</h3>
-                <p style="margin:.15rem 0 0;font-size:.83rem;color:var(--slate)">Review or remove generated entries before pushing to Firebase.</p>
-              </div>
-              <button type="button" class="btn btn-outline btn-sm" onclick="staged=[];renderStaged()">Clear</button>
-            </div>
-
-            <div class="table-wrap" style="max-height:24rem;overflow-y:auto">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Ref ID</th>
-                    <th>Date</th>
-                    <th>Beneficiary / Type</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="stagedBody">
-                  <tr><td colspan="6" style="text-align:center;color:var(--slate);padding:2rem">No transactions staged yet. Use the generator on the left.</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div style="background:#f8fafc;border:1px solid var(--border);border-radius:.85rem;padding:.95rem;margin-top:1rem">
-              <div style="display:flex;justify-content:space-between;font-size:.86rem;margin-bottom:.35rem">
-                <span style="color:var(--slate)">Net Balance Impact of Staged Batch:</span>
-                <b id="netImpact">$0.00</b>
-              </div>
-              <label class="check-row">
-                <input type="checkbox" id="syncBalanceChk" checked>
-                <span>Automatically update client's account balance with net change</span>
-              </label>
-              <label class="check-row" style="margin-top:.45rem">
-                <input type="checkbox" id="replaceHistoryChk">
-                <span>Replace existing history instead of appending</span>
-              </label>
-
-              <button type="button" class="btn btn-primary" style="width:100%;margin-top:1rem;padding:.8rem" onclick="commitToFirebase()">
-                Save & Push Transactions to Client Account
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VIEW 2: TRANSFER LIMITS & FEE OVERRIDES -->
-      <section id="view-limits" class="hidden">
-        <div class="grid2">
-          <div class="card">
-            <h3 style="margin:0 0 .25rem">Tier Presets & Custom Rule Overrides</h3>
-            <p style="margin:0 0 .9rem;font-size:.84rem;color:var(--slate)">Apply standard Apex Trust tier schedules or configure per-user exceptions.</p>
-
-            <label style="margin-top:0">Quick Tier Preset</label>
-            <div class="preset-grid">
-              <button type="button" class="preset-card" id="preset-Essential" onclick="applyTierPreset('Essential')">
-                <b>Essential</b>
-                <small>$10k Wire · $10 Fee</small>
-              </button>
-              <button type="button" class="preset-card" id="preset-Premier Plus" onclick="applyTierPreset('Premier Plus')">
-                <b>Premier Plus</b>
-                <small>$100k Wire · $0 Fee</small>
-              </button>
-              <button type="button" class="preset-card" id="preset-Private Banking" onclick="applyTierPreset('Private Banking')">
-                <b>Private</b>
-                <small>$1M Wire · $0 Fee</small>
-              </button>
-            </div>
-
-            <form id="limitsForm" onsubmit="saveLimitsOverrides(event)">
-              <div class="row2">
-                <div>
-                  <label>Assigned Account Tier</label>
-                  <select id="limTier" onchange="highlightPreset(this.value)">
-                    <option value="Essential">Essential</option>
-                    <option value="Premier Plus">Premier Plus</option>
-                    <option value="Private Banking">Private Banking</option>
-                    <option value="Custom Override">Custom Override</option>
-                  </select>
-                </div>
-                <div>
-                  <label>Minimum Balance Requirement</label>
-                  <input type="number" step="0.01" min="0" id="limMinBal" required>
-                </div>
-              </div>
-
-              <div class="row2">
-                <div>
-                  <label>Daily Wire Transfer Limit</label>
-                  <input type="number" step="0.01" min="0" id="limDailyWire" required>
-                </div>
-                <div>
-                  <label>Single Transfer Maximum</label>
-                  <input type="number" step="0.01" min="0" id="limSingleTx" required>
-                </div>
-              </div>
-
-              <div class="row2">
-                <div>
-                  <label>International Wire Fee (Flat)</label>
-                  <input type="number" step="0.01" min="0" id="limWireFee" required>
-                </div>
-                <div>
-                  <label>Intra-Bank / Bill Fee</label>
-                  <input type="number" step="0.01" min="0" id="limIntraFee" required>
-                </div>
-              </div>
-
-              <label class="check-row" style="margin-top:1rem">
-                <input type="checkbox" id="limOverrideLock">
-                <span>Lock custom override (prevent automatic tier downgrade/reset)</span>
-              </label>
-
-              <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1.1rem">
-                Save Limits & Fee Schedule to Firebase
-              </button>
-            </form>
-          </div>
-
-          <div class="card">
-            <h3 style="margin:0 0 .25rem">Active Client Policy Summary</h3>
-            <p style="margin:0 0 1rem;font-size:.84rem;color:var(--slate)">Live rules enforced when <b id="limClientName">this client</b> initiates transfers or bill payments.</p>
-
-            <div class="rule-box">
-              <div>
-                <div style="font-size:.78rem;color:var(--slate);font-weight:600">CURRENT TIER</div>
-                <b style="font-size:1.05rem" id="sumTier">Essential</b>
-              </div>
-              <span class="badge tier" id="sumLockBadge">Standard Tier</span>
-            </div>
-
-            <div class="rule-box">
-              <div>
-                <div style="font-size:.78rem;color:var(--slate);font-weight:600">DAILY OUTGOING WIRE CAP</div>
-                <b style="font-size:1.05rem" id="sumDailyWire">$10,000.00</b>
-              </div>
-              <span style="font-size:.8rem;color:var(--slate)">Resets 00:00 UTC</span>
-            </div>
-
-            <div class="rule-box">
-              <div>
-                <div style="font-size:.78rem;color:var(--slate);font-weight:600">SINGLE TRANSACTION LIMIT</div>
-                <b style="font-size:1.05rem" id="sumSingleTx">$5,000.00</b>
-              </div>
-              <span style="font-size:.8rem;color:var(--slate)">Per transfer</span>
-            </div>
-
-            <div class="rule-box">
-              <div>
-                <div style="font-size:.78rem;color:var(--slate);font-weight:600">MINIMUM BALANCE FLOOR</div>
-                <b style="font-size:1.05rem" id="sumMinBal">$0.00</b>
-              </div>
-              <span style="font-size:.8rem;color:var(--slate)">Protected reserve</span>
-            </div>
-
-            <div class="rule-box">
-              <div>
-                <div style="font-size:.78rem;color:var(--slate);font-weight:600">WIRE / INTRA-BANK FEE SCHEDULE</div>
-                <b style="font-size:1.05rem" id="sumFees">$10.00 Wire · $0.00 Local</b>
-              </div>
-              <span class="badge ok">Auto-Deducted</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VIEW 3: USERS & ACCOUNT CONTROLS -->
-      <section id="view-users" class="hidden">
+      <!-- VIEW 1: LIVE CLIENT ACCOUNTS -->
+      <section id="view-users">
         <div class="grid2">
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.75rem">
-              <h3 style="margin:0">Client Directory</h3>
+              <h3 style="margin:0">Registered Users</h3>
               <input type="search" id="userSearch" placeholder="Search name, email, acct..." oninput="renderUsersTable()" style="width:14rem;margin:0;padding:.45rem .7rem;font-size:.83rem">
             </div>
             <div class="table-wrap">
@@ -524,14 +240,16 @@ tr:hover td{background:#f8fafc}
                     <th></th>
                   </tr>
                 </thead>
-                <tbody id="usersBody"></tbody>
+                <tbody id="usersBody">
+                  <tr><td colspan="5" style="text-align:center;color:var(--slate);padding:2rem">Waiting for Firestore snapshot...</td></tr>
+                </tbody>
               </table>
             </div>
           </div>
 
           <div class="card">
-            <h3 style="margin:0 0 .25rem">Edit Selected Account</h3>
-            <p style="margin:0 0 1rem;font-size:.84rem;color:var(--slate)">Modify balance, account status, currency, or KYC verification directly.</p>
+            <h3 style="margin:0 0 .25rem">Modify Account Details</h3>
+            <p style="margin:0 0 1rem;font-size:.84rem;color:var(--slate)">Update real client balance, account status, currency, or KYC verification.</p>
             <form id="editUserForm" onsubmit="saveUserEdits(event)">
               <label>Full Name</label>
               <input type="text" id="edName" required>
@@ -575,21 +293,253 @@ tr:hover td{background:#f8fafc}
                   </select>
                 </div>
               </div>
-              <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1.1rem">Update Client Record in Firebase</button>
+              <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1.1rem">Commit Account Changes</button>
             </form>
           </div>
         </div>
       </section>
 
-      <!-- VIEW 4: SELECTED USER FULL LEDGER -->
+      <!-- VIEW 2: TRANSACTION POSTING & GENERATOR -->
+      <section id="view-transactions" class="hidden">
+        <div class="grid2">
+          <div class="card">
+            <h3 style="margin:0 0 .25rem">1. Prepare Ledger Entries</h3>
+            <p style="margin:0 0 1rem;font-size:.84rem;color:var(--slate)">Post a manual credit/debit or generate dated ledger entries for the selected client.</p>
+
+            <div class="tabs">
+              <button type="button" class="tab on" id="tabSingle" onclick="setGenMode('single')">Manual Credit / Debit</button>
+              <button type="button" class="tab" id="tabBulk" onclick="setGenMode('bulk')">Batch Generator</button>
+            </div>
+
+            <div id="singleForm">
+              <div class="row2">
+                <div>
+                  <label>Direction</label>
+                  <select id="sDir">
+                    <option value="credit">Credit (+ Inflow)</option>
+                    <option value="debit">Debit (- Outflow)</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Amount</label>
+                  <input type="number" id="sAmount" value="1000" step="0.01" min="0.01">
+                </div>
+              </div>
+
+              <div class="row2">
+                <div>
+                  <label>Transaction Type</label>
+                  <select id="sType">
+                    <option>Deposit</option>
+                    <option>Wire</option>
+                    <option>Intra-Bank</option>
+                    <option>Bill payment</option>
+                    <option>Crypto deposit</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Status</label>
+                  <select id="sStatus">
+                    <option>Successful</option>
+                    <option>Pending</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row2">
+                <div>
+                  <label>Counterparty / Beneficiary</label>
+                  <input type="text" id="sBen" placeholder="e.g. Wire Settlement">
+                </div>
+                <div>
+                  <label>Bank / Reference</label>
+                  <input type="text" id="sBank" placeholder="e.g. Apex Trust Bank">
+                </div>
+              </div>
+
+              <div class="row2">
+                <div>
+                  <label>Date & Time</label>
+                  <input type="datetime-local" id="sDate">
+                </div>
+                <div>
+                  <label>Memo / Description</label>
+                  <input type="text" id="sDesc" placeholder="e.g. Account funding">
+                </div>
+              </div>
+
+              <button type="button" class="btn btn-dark" style="width:100%;margin-top:1.1rem" onclick="addSinglePreview()">+ Stage Entry</button>
+            </div>
+
+            <div id="bulkForm" class="hidden">
+              <div class="row2">
+                <div>
+                  <label>Number of Entries</label>
+                  <input type="number" id="genCount" value="10" min="1" max="100">
+                </div>
+                <div>
+                  <label>Direction Mix</label>
+                  <select id="genMix">
+                    <option value="mixed">Mixed (Credits & Debits)</option>
+                    <option value="credits">Credits Only (+)</option>
+                    <option value="debits">Debits Only (-)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row2">
+                <div>
+                  <label>Min Amount</label>
+                  <input type="number" id="genMin" value="150" min="1">
+                </div>
+                <div>
+                  <label>Max Amount</label>
+                  <input type="number" id="genMax" value="15000" min="5">
+                </div>
+              </div>
+              <div class="row2">
+                <div>
+                  <label>Start Date</label>
+                  <input type="date" id="genStart">
+                </div>
+                <div>
+                  <label>End Date</label>
+                  <input type="date" id="genEnd">
+                </div>
+              </div>
+              <button type="button" class="btn btn-dark" style="width:100%;margin-top:1.1rem" onclick="generateBulkPreview()">Generate Staged Batch</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0">2. Staged Entries (<span id="stagedCountLabel">0</span>)</h3>
+                <p style="margin:.15rem 0 0;font-size:.83rem;color:var(--slate)">Verify items before committing atomically to Firestore.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="staged=[];renderStaged()">Clear</button>
+            </div>
+
+            <div class="table-wrap" style="max-height:22rem;overflow-y:auto">
+              <table>
+                <thead>
+                  <tr><th>Ref</th><th>Date</th><th>Counterparty</th><th>Amount</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody id="stagedBody">
+                  <tr><td colspan="6" style="text-align:center;color:var(--slate);padding:2rem">No staged entries.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="background:#f8fafc;border:1px solid var(--border);border-radius:.85rem;padding:.95rem;margin-top:1rem">
+              <div style="display:flex;justify-content:space-between;font-size:.86rem;margin-bottom:.35rem">
+                <span style="color:var(--slate)">Net Balance Change:</span>
+                <b id="netImpact">$0.00</b>
+              </div>
+              <label class="check-row">
+                <input type="checkbox" id="syncBalanceChk" checked>
+                <span>Adjust client available balance by net amount</span>
+              </label>
+              <button type="button" class="btn btn-primary" style="width:100%;margin-top:1rem;padding:.8rem" onclick="commitToFirebase()">
+                Commit Transactions to Live Database
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: TRANSFER LIMITS & FEE OVERRIDES -->
+      <section id="view-limits" class="hidden">
+        <div class="grid2">
+          <div class="card">
+            <h3 style="margin:0 0 .25rem">Tier Presets & Custom Rule Overrides</h3>
+            <p style="margin:0 0 .9rem;font-size:.84rem;color:var(--slate)">Set transfer caps, minimum balance requirements, and wire/local fees.</p>
+
+            <div class="preset-grid">
+              <button type="button" class="preset-card" id="preset-Essential" onclick="applyTierPreset('Essential')">
+                <b>Essential</b>
+                <small>$10k Wire · $10 Fee</small>
+              </button>
+              <button type="button" class="preset-card" id="preset-Premier Plus" onclick="applyTierPreset('Premier Plus')">
+                <b>Premier Plus</b>
+                <small>$100k Wire · $0 Fee</small>
+              </button>
+              <button type="button" class="preset-card" id="preset-Private Banking" onclick="applyTierPreset('Private Banking')">
+                <b>Private</b>
+                <small>$1M Wire · $0 Fee</small>
+              </button>
+            </div>
+
+            <form id="limitsForm" onsubmit="saveLimitsOverrides(event)">
+              <div class="row2">
+                <div>
+                  <label>Assigned Account Tier</label>
+                  <select id="limTier" onchange="highlightPreset(this.value)">
+                    <option value="Essential">Essential</option>
+                    <option value="Premier Plus">Premier Plus</option>
+                    <option value="Private Banking">Private Banking</option>
+                    <option value="Custom Override">Custom Override</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Minimum Balance Floor</label>
+                  <input type="number" step="0.01" min="0" id="limMinBal" required>
+                </div>
+              </div>
+
+              <div class="row2">
+                <div>
+                  <label>Daily Wire Transfer Limit</label>
+                  <input type="number" step="0.01" min="0" id="limDailyWire" required>
+                </div>
+                <div>
+                  <label>Single Transfer Maximum</label>
+                  <input type="number" step="0.01" min="0" id="limSingleTx" required>
+                </div>
+              </div>
+
+              <div class="row2">
+                <div>
+                  <label>International Wire Fee (Flat)</label>
+                  <input type="number" step="0.01" min="0" id="limWireFee" required>
+                </div>
+                <div>
+                  <label>Intra-Bank / Bill Fee</label>
+                  <input type="number" step="0.01" min="0" id="limIntraFee" required>
+                </div>
+              </div>
+
+              <label class="check-row" style="margin-top:1rem">
+                <input type="checkbox" id="limOverrideLock">
+                <span>Lock custom override</span>
+              </label>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1.1rem">
+                Save Limits & Fee Schedule
+              </button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 .25rem">Enforced Client Policy</h3>
+            <p style="margin:0 0 1rem;font-size:.84rem;color:var(--slate)">Active rules for <b id="limClientName">—</b>.</p>
+
+            <div class="rule-box"><div><small style="color:var(--slate);font-weight:600">TIER</small><br><b id="sumTier">Essential</b></div><span class="badge tier" id="sumLockBadge">Standard</span></div>
+            <div class="rule-box"><div><small style="color:var(--slate);font-weight:600">DAILY WIRE CAP</small><br><b id="sumDailyWire">$10,000.00</b></div><span style="font-size:.8rem;color:var(--slate)">24h rolling</span></div>
+            <div class="rule-box"><div><small style="color:var(--slate);font-weight:600">SINGLE TRANSFER CAP</small><br><b id="sumSingleTx">$5,000.00</b></div><span style="font-size:.8rem;color:var(--slate)">Per transaction</span></div>
+            <div class="rule-box"><div><small style="color:var(--slate);font-weight:600">MINIMUM BALANCE</small><br><b id="sumMinBal">$0.00</b></div><span style="font-size:.8rem;color:var(--slate)">Reserve floor</span></div>
+            <div class="rule-box"><div><small style="color:var(--slate);font-weight:600">WIRE / LOCAL FEES</small><br><b id="sumFees">$10.00 · $0.00</b></div><span class="badge ok">Active</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: LEDGER & PENDING APPROVALS -->
       <section id="view-ledger" class="hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem">
             <div>
-              <h3 style="margin:0">Live Account Transaction Ledger</h3>
-              <p style="margin:.2rem 0 0;font-size:.84rem;color:var(--slate)" id="ledgerSubtitle">Showing saved transactions for selected client</p>
+              <h3 style="margin:0">Client Transaction Ledger & Pending Approvals</h3>
+              <p style="margin:.2rem 0 0;font-size:.84rem;color:var(--slate)" id="ledgerSubtitle">—</p>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" style="color:var(--crimson)" onclick="wipeUserLedger()">Clear All History</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -599,11 +549,10 @@ tr:hover td{background:#f8fafc}
                   <th>Date</th>
                   <th>Type</th>
                   <th>Beneficiary</th>
-                  <th>Bank / Info</th>
                   <th>Description</th>
                   <th>Amount</th>
                   <th>Status</th>
-                  <th></th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="ledgerBody"></tbody>
@@ -616,6 +565,7 @@ tr:hover td{background:#f8fafc}
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
@@ -631,13 +581,14 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
 const db = firebase.firestore();
 const rtdb = firebase.database();
 
-const LOCAL_KEY = "apex-admin-users-cache-v1";
 let users = [];
 let selectedUid = "";
 let staged = [];
+let unsubscribeUsers = null;
 
 const TIER_PRESETS = {
   "Essential": { dailyWireLimit: 10000, singleTxLimit: 5000, minBalance: 0, wireFee: 10, intraFee: 0 },
@@ -647,22 +598,12 @@ const TIER_PRESETS = {
 
 const POOL_CREDITS = [
   { ben: "Global Tech Payroll", bank: "Apex Trust Bank • Direct Deposit", type: "Deposit", desc: "Monthly executive salary" },
-  { ben: "Vanguard Institutional", bank: "JPMorgan Chase • 00491822", type: "Wire", desc: "Dividend & equity distribution" },
-  { ben: "Stripe Merchant Payout", bank: "Wells Fargo • 99201441", type: "Deposit", desc: "Settlement batch #8821" },
-  { ben: "HMRC / IRS Tax Rebate", bank: "Federal Reserve • Treasury", type: "Deposit", desc: "Overpayment refund" },
-  { ben: "Kensington Holdings Ltd", bank: "Barclays UK • GB29BARC", type: "Wire", desc: "Consulting retainer invoice" },
-  { ben: "Coinbase Institutional", bank: "Apex Trust Bank • Crypto", type: "Crypto deposit", desc: "USDT liquidity conversion" },
-  { ben: "Elena Vance", bank: "Apex Trust Bank • 2019481120", type: "Intra-Bank", desc: "Private transfer" }
+  { ben: "Vanguard Institutional", bank: "JPMorgan Chase • 00491822", type: "Wire", desc: "Dividend distribution" },
+  { ben: "Stripe Merchant Payout", bank: "Wells Fargo • 99201441", type: "Deposit", desc: "Settlement batch" }
 ];
-
 const POOL_DEBITS = [
-  { ben: "Northline Logistics Corp", bank: "Citibank NA • 44109283", type: "Wire", desc: "Supply chain invoice #441" },
-  { ben: "Angela Heaton", bank: "Apex Trust Bank • 271183701", type: "Intra-Bank", desc: "Property management fee" },
-  { ben: "ConEdison Utilities", bank: "Apex Trust Bank • Bills", type: "Bill payment", desc: "Commercial power billing" },
-  { ben: "Emirates Skywards", bank: "HSBC Middle East • AE07", type: "Wire", desc: "First class itinerary booking" },
-  { ben: "Amazon Web Services", bank: "Bank of America • 7731209", type: "Bill payment", desc: "Cloud infrastructure hosting" },
-  { ben: "Four Seasons Residences", bank: "Apex Trust Bank • 20994182", type: "Intra-Bank", desc: "Monthly HOA & concierge" },
-  { ben: "Bespoke Wealth Advisory", bank: "UBS Zurich • CH930020", type: "Wire", desc: "Portfolio management fee" }
+  { ben: "Northline Logistics Corp", bank: "Citibank NA • 44109283", type: "Wire", desc: "Supply chain invoice" },
+  { ben: "ConEdison Utilities", bank: "Apex Trust Bank • Bills", type: "Bill payment", desc: "Commercial power billing" }
 ];
 
 function rid() { return Math.random().toString(36).slice(2, 8); }
@@ -672,7 +613,7 @@ function toast(msg) {
   el.className = "toast";
   el.textContent = msg;
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 2800);
+  setTimeout(() => el.remove(), 3000);
 }
 function fmtMoney(n, cur = "USD") {
   try {
@@ -695,81 +636,87 @@ function fmtDate(iso) {
   document.getElementById("sDate").value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 })();
 
-function switchView(name, btn) {
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-  if (btn) btn.classList.add("active");
-  ["generator", "limits", "users", "ledger"].forEach(v => document.getElementById("view-" + v).classList.toggle("hidden", v !== name));
-  const titles = {
-    generator: "Transaction History Generator",
-    limits: "Transfer Limits & Fee Overrides",
-    users: "Users & Account Controls",
-    ledger: "Selected User Transaction Ledger"
-  };
-  document.getElementById("pageTitle").textContent = titles[name] || "Admin Console";
-  document.getElementById("sidebar").classList.remove("open");
-}
-
-function setGenMode(mode) {
-  document.getElementById("tabBulk").classList.toggle("on", mode === "bulk");
-  document.getElementById("tabSingle").classList.toggle("on", mode === "single");
-  document.getElementById("bulkForm").classList.toggle("hidden", mode !== "bulk");
-  document.getElementById("singleForm").classList.toggle("hidden", mode !== "single");
-}
-
-async function syncUsers() {
-  const pill = document.getElementById("connStatus");
-  pill.className = "conn-pill warn";
-  pill.innerHTML = `<span class="dot"></span> Syncing Firebase...`;
-
-  const map = new Map();
-  let connected = false;
+/* =========================================================
+   REAL FIREBASE ADMIN AUTH & CUSTOM CLAIM VERIFICATION
+   ========================================================= */
+async function handleAdminLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById("loginBtn");
+  const errEl = document.getElementById("loginError");
+  errEl.classList.add("hidden");
+  btn.disabled = true;
+  btn.textContent = "Verifying Credentials...";
 
   try {
-    const snap = await db.collection("users").get();
-    connected = true;
-    snap.forEach(doc => map.set(doc.id, normalizeUser(doc.id, doc.data() || {})));
-  } catch (e) { console.warn("Firestore read:", e.message); }
+    const email = document.getElementById("loginEmail").value.trim();
+    const pass = document.getElementById("loginPass").value;
+    await auth.signInWithEmailAndPassword(email, pass);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove("hidden");
+    btn.disabled = false;
+    btn.textContent = "Authenticate Session";
+  }
+}
+
+async function adminSignOut() {
+  if (unsubscribeUsers) { unsubscribeUsers(); unsubscribeUsers = null; }
+  await auth.signOut();
+}
+
+auth.onAuthStateChanged(async (user) => {
+  const gate = document.getElementById("authGate");
+  const app = document.getElementById("adminApp");
+  const errEl = document.getElementById("loginError");
+  const btn = document.getElementById("loginBtn");
+
+  if (!user) {
+    gate.classList.remove("hidden");
+    app.classList.add("hidden");
+    btn.disabled = false;
+    btn.textContent = "Authenticate Session";
+    return;
+  }
 
   try {
-    const rsnap = await rtdb.ref("users").once("value");
-    connected = true;
-    const val = rsnap.val();
-    if (val && typeof val === "object") {
-      Object.entries(val).forEach(([uid, d]) => {
-        if (!map.has(uid)) map.set(uid, normalizeUser(uid, d));
-      });
+    // Force token refresh to verify server-set admin custom claim
+    const tokenResult = await user.getIdTokenResult(true);
+    if (!tokenResult.claims || tokenResult.claims.admin !== true) {
+      await auth.signOut();
+      errEl.textContent = "Access Denied: This account does not have the 'admin: true' Firebase custom claim.";
+      errEl.classList.remove("hidden");
+      return;
     }
-  } catch (e) { console.warn("RTDB read:", e.message); }
 
-  pill.className = connected ? "conn-pill" : "conn-pill warn";
-  pill.innerHTML = connected ? `<span class="dot"></span> Firebase Connected` : `<span class="dot"></span> Local Sandbox Mode`;
-
-  if (map.size === 0) {
-    try {
-      const cached = JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]");
-      cached.forEach(u => map.set(u.uid, normalizeUser(u.uid, u)));
-    } catch (e) {}
+    document.getElementById("adminEmailLabel").textContent = user.email;
+    gate.classList.add("hidden");
+    app.classList.remove("hidden");
+    startLiveFirestoreListener();
+  } catch (err) {
+    errEl.textContent = "Token verification failed: " + err.message;
+    errEl.classList.remove("hidden");
   }
+});
 
-  if (map.size === 0) {
-    const demo = normalizeUser("demo_member_01", {
-      name: "Apex Member",
-      email: "member@apextrust.example",
-      currency: "USD",
-      kyc: "Verified",
-      tier: "Essential",
-      account: { number: "2015961076", balance: 1514000, status: "Active" },
-      txs: [
-        { id: "dep1", amount: 12000, status: "Successful", at: new Date().toISOString(), type: "Deposit", beneficiary: "Payroll", bank: "Apex Trust Bank", description: "Salary" }
-      ]
-    });
-    map.set(demo.uid, demo);
-  }
+function startLiveFirestoreListener() {
+  if (unsubscribeUsers) unsubscribeUsers();
+  const pill = document.getElementById("connStatus");
 
-  users = Array.from(map.values());
-  localStorage.setItem(LOCAL_KEY, JSON.stringify(users));
-  if (!selectedUid || !map.has(selectedUid)) selectedUid = users[0].uid;
-  renderAll();
+  unsubscribeUsers = db.collection("users").onSnapshot((snap) => {
+    pill.className = "conn-pill";
+    pill.innerHTML = `<span class="dot"></span> Live Firestore Stream`;
+
+    const list = [];
+    snap.forEach(doc => list.push(normalizeUser(doc.id, doc.data() || {})));
+    users = list;
+    if (users.length && (!selectedUid || !users.some(u => u.uid === selectedUid))) {
+      selectedUid = users[0].uid;
+    }
+    renderAll();
+  }, (err) => {
+    pill.className = "conn-pill err";
+    pill.innerHTML = `<span class="dot"></span> Rules Blocked: ${esc(err.code || err.message)}`;
+  });
 }
 
 function normalizeUser(uid, d) {
@@ -780,7 +727,7 @@ function normalizeUser(uid, d) {
   return {
     uid,
     name: d.name || d.profile?.name || "Unnamed Client",
-    email: d.email || d.profile?.email || "client@apextrust.example",
+    email: d.email || d.profile?.email || "—",
     phone: d.phone || d.profile?.phone || "",
     currency: d.currency || "USD",
     kyc: d.kyc || "Unverified",
@@ -794,18 +741,16 @@ function normalizeUser(uid, d) {
       overrideLocked: Boolean(lim.overrideLocked)
     },
     account: {
-      number: String(acct.number || d.accountNumber || "2015961076"),
+      number: String(acct.number || d.accountNumber || "—"),
       balance: Number(acct.balance ?? d.balance ?? 0),
       status: acct.status || "Active"
     },
-    txs: Array.isArray(d.txs) ? d.txs : (d.txs && typeof d.txs === "object" ? Object.values(d.txs) : []),
-    cards: Array.isArray(d.cards) ? d.cards : [],
-    loans: Array.isArray(d.loans) ? d.loans : []
+    txs: Array.isArray(d.txs) ? d.txs : (d.txs && typeof d.txs === "object" ? Object.values(d.txs) : [])
   };
 }
 
 function getSelectedUser() {
-  return users.find(u => u.uid === selectedUid) || users[0];
+  return users.find(u => u.uid === selectedUid) || null;
 }
 
 function selectUser(uid) {
@@ -813,30 +758,27 @@ function selectUser(uid) {
   renderAll();
 }
 
-function createDemoUser() {
-  const num = String(2000000000 + Math.floor(Math.random() * 800000000));
-  const uid = "client_" + rid();
-  const names = ["Marcus Vance", "Sophia Sterling", "Tariq Al-Mansoor", "Claire Beaumont", "Daniel Okafor"];
-  const pick = names[Math.floor(Math.random() * names.length)];
-  const u = normalizeUser(uid, {
-    name: pick,
-    email: pick.toLowerCase().replace(/\s+/g, ".") + "@apextrust.example",
-    currency: "USD",
-    kyc: "Verified",
-    tier: "Premier Plus",
-    account: { number: num, balance: 25000, status: "Active" },
-    txs: []
-  });
-  users.unshift(u);
-  selectedUid = uid;
-  persistUser(u);
-  renderAll();
-  toast("Created client " + pick);
+function switchView(name, btn) {
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  ["users", "transactions", "limits", "ledger"].forEach(v => document.getElementById("view-" + v).classList.toggle("hidden", v !== name));
+  const titles = {
+    users: "Live Client Accounts",
+    transactions: "Post / Generate Transactions",
+    limits: "Transfer Limits & Fee Overrides",
+    ledger: "Client Ledger & Approvals"
+  };
+  document.getElementById("pageTitle").textContent = titles[name] || "Admin Operations";
+  document.getElementById("sidebar").classList.remove("open");
 }
 
-/* =========================================================
-   TRANSFER LIMITS & FEE OVERRIDES LOGIC
-   ========================================================= */
+function setGenMode(mode) {
+  document.getElementById("tabSingle").classList.toggle("on", mode === "single");
+  document.getElementById("tabBulk").classList.toggle("on", mode === "bulk");
+  document.getElementById("singleForm").classList.toggle("hidden", mode !== "single");
+  document.getElementById("bulkForm").classList.toggle("hidden", mode !== "bulk");
+}
+
 function highlightPreset(tierName) {
   ["Essential", "Premier Plus", "Private Banking"].forEach(t => {
     const el = document.getElementById("preset-" + t);
@@ -854,7 +796,6 @@ function applyTierPreset(tierName) {
   document.getElementById("limWireFee").value = p.wireFee;
   document.getElementById("limIntraFee").value = p.intraFee;
   highlightPreset(tierName);
-  toast(`Loaded ${tierName} preset values — click Save to apply`);
 }
 
 async function saveLimitsOverrides(e) {
@@ -862,8 +803,8 @@ async function saveLimitsOverrides(e) {
   const u = getSelectedUser();
   if (!u) return;
 
-  u.tier = document.getElementById("limTier").value;
-  u.limits = {
+  const tier = document.getElementById("limTier").value;
+  const limits = {
     dailyWireLimit: Math.max(0, Number(document.getElementById("limDailyWire").value) || 0),
     singleTxLimit: Math.max(0, Number(document.getElementById("limSingleTx").value) || 0),
     minBalance: Math.max(0, Number(document.getElementById("limMinBal").value) || 0),
@@ -872,60 +813,13 @@ async function saveLimitsOverrides(e) {
     overrideLocked: document.getElementById("limOverrideLock").checked
   };
 
-  await persistUser(u);
-  renderAll();
-  toast(`Saved limits & fee overrides for ${u.name}`);
-}
-
-/* =========================================================
-   TRANSACTION HISTORY GENERATOR LOGIC
-   ========================================================= */
-function generateBulkPreview() {
-  const u = getSelectedUser();
-  if (!u) return;
-
-  const count = Math.min(100, Math.max(1, Number(document.getElementById("genCount").value) || 10));
-  const mix = document.getElementById("genMix").value;
-  const min = Math.max(1, Number(document.getElementById("genMin").value) || 50);
-  const max = Math.max(min, Number(document.getElementById("genMax").value) || 5000);
-  const cat = document.getElementById("genCategory").value;
-  const statusMode = document.getElementById("genStatus").value;
-
-  const startMs = new Date(document.getElementById("genStart").value || Date.now() - 30 * 86400000).getTime();
-  const endMs = new Date(document.getElementById("genEnd").value || Date.now()).getTime() + 86399000;
-  const span = Math.max(1000, endMs - startMs);
-
-  const generated = [];
-  for (let i = 0; i < count; i++) {
-    const isCredit = mix === "credits" ? true : mix === "debits" ? false : Math.random() > 0.45;
-    const pool = isCredit ? POOL_CREDITS : POOL_DEBITS;
-    const template = pool[Math.floor(Math.random() * pool.length)];
-
-    const rawAmt = min + Math.random() * (max - min);
-    const rounded = Math.round(rawAmt * 100) / 100;
-    const amount = isCredit ? rounded : -rounded;
-
-    const ts = new Date(startMs + Math.random() * span).toISOString();
-    let status = "Successful";
-    if (statusMode === "all_pend") status = "Pending";
-    else if (statusMode === "mostly_ok" && Math.random() < 0.12) status = "Pending";
-
-    generated.push({
-      id: rid(),
-      amount,
-      status,
-      at: ts,
-      type: cat === "all" ? template.type : cat,
-      beneficiary: template.ben,
-      bank: template.bank,
-      description: template.desc
-    });
+  try {
+    await db.collection("users").doc(u.uid).update({ tier, limits });
+    await rtdb.ref("users/" + u.uid).update({ tier, limits }).catch(() => {});
+    toast(`Saved limits & fee overrides for ${u.name}`);
+  } catch (err) {
+    toast("Error: " + err.message);
   }
-
-  generated.sort((a, b) => new Date(b.at) - new Date(a.at));
-  staged = generated.concat(staged);
-  renderStaged();
-  toast(`Generated ${count} transactions`);
 }
 
 function addSinglePreview() {
@@ -947,13 +841,37 @@ function addSinglePreview() {
     bank: document.getElementById("sBank").value.trim() || "Apex Trust Bank",
     description: document.getElementById("sDesc").value.trim() || "Account transaction"
   });
-  staged.sort((a, b) => new Date(b.at) - new Date(a.at));
   renderStaged();
-  toast("Added transaction to staged batch");
 }
 
-function removeStaged(idx) {
-  staged.splice(idx, 1);
+function generateBulkPreview() {
+  const count = Math.min(100, Math.max(1, Number(document.getElementById("genCount").value) || 10));
+  const mix = document.getElementById("genMix").value;
+  const min = Math.max(1, Number(document.getElementById("genMin").value) || 50);
+  const max = Math.max(min, Number(document.getElementById("genMax").value) || 5000);
+  const startMs = new Date(document.getElementById("genStart").value || Date.now() - 30 * 86400000).getTime();
+  const endMs = new Date(document.getElementById("genEnd").value || Date.now()).getTime() + 86399000;
+  const span = Math.max(1000, endMs - startMs);
+
+  const generated = [];
+  for (let i = 0; i < count; i++) {
+    const isCredit = mix === "credits" ? true : mix === "debits" ? false : Math.random() > 0.45;
+    const pool = isCredit ? POOL_CREDITS : POOL_DEBITS;
+    const tpl = pool[Math.floor(Math.random() * pool.length)];
+    const rounded = Math.round((min + Math.random() * (max - min)) * 100) / 100;
+    generated.push({
+      id: rid(),
+      amount: isCredit ? rounded : -rounded,
+      status: "Successful",
+      at: new Date(startMs + Math.random() * span).toISOString(),
+      type: tpl.type,
+      beneficiary: tpl.ben,
+      bank: tpl.bank,
+      description: tpl.desc
+    });
+  }
+  generated.sort((a, b) => new Date(b.at) - new Date(a.at));
+  staged = generated.concat(staged);
   renderStaged();
 }
 
@@ -969,7 +887,7 @@ function renderStaged() {
   netEl.className = net >= 0 ? "pos" : "neg";
 
   if (!staged.length) {
-    body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--slate);padding:2rem">No transactions staged yet. Use the generator on the left.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--slate);padding:2rem">No staged entries.</td></tr>`;
     return;
   }
 
@@ -977,94 +895,92 @@ function renderStaged() {
     <tr>
       <td style="font-family:monospace;font-size:.8rem">#${esc(tx.id)}</td>
       <td>${fmtDate(tx.at)}</td>
-      <td>
-        <b>${esc(tx.beneficiary)}</b>
-        <div style="font-size:.76rem;color:var(--slate)">${esc(tx.type)} · ${esc(tx.description)}</div>
-      </td>
+      <td><b>${esc(tx.beneficiary)}</b><div style="font-size:.76rem;color:var(--slate)">${esc(tx.type)} · ${esc(tx.description)}</div></td>
       <td class="${tx.amount < 0 ? "neg" : "pos"}">${tx.amount > 0 ? "+" : ""}${fmtMoney(tx.amount, cur)}</td>
       <td><span class="badge ${tx.status === "Pending" ? "pend" : "ok"}">${esc(tx.status)}</span></td>
-      <td><button type="button" class="btn btn-outline btn-sm" onclick="removeStaged(${i})">✕</button></td>
+      <td><button type="button" class="btn btn-outline btn-sm" onclick="staged.splice(${i},1);renderStaged()">✕</button></td>
     </tr>
   `).join("");
 }
 
 async function commitToFirebase() {
   const u = getSelectedUser();
-  if (!u) return;
-  if (!staged.length) { toast("Generate or add at least one transaction first"); return; }
+  if (!u || !staged.length) { toast("Select a client and stage at least one entry"); return; }
 
   const updateBal = document.getElementById("syncBalanceChk").checked;
-  const replaceHist = document.getElementById("replaceHistoryChk").checked;
+  const userRef = db.collection("users").doc(u.uid);
 
-  const net = staged.reduce((sum, t) => sum + Number(t.amount || 0), 0);
-  if (updateBal) {
-    u.account.balance = Math.round((Number(u.account.balance) + net) * 100) / 100;
+  try {
+    await db.runTransaction(async (t) => {
+      const doc = await t.get(userRef);
+      if (!doc.exists) throw new Error("Client document not found");
+      const data = doc.data();
+      const existingTxs = Array.isArray(data.txs) ? data.txs : [];
+      const mergedTxs = [...staged, ...existingTxs].sort((a, b) => new Date(b.at) - new Date(a.at));
+      const net = staged.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const curBal = Number(data.account?.balance || 0);
+      const newBal = updateBal ? Math.round((curBal + net) * 100) / 100 : curBal;
+
+      t.update(userRef, {
+        txs: mergedTxs,
+        "account.balance": newBal
+      });
+    });
+
+    const count = staged.length;
+    staged = [];
+    renderStaged();
+    toast(`Atomically committed ${count} entries to ${u.name}`);
+  } catch (err) {
+    toast("Transaction failed: " + err.message);
   }
-
-  u.txs = replaceHist ? [...staged] : [...staged, ...u.txs];
-  u.txs.sort((a, b) => new Date(b.at) - new Date(a.at));
-
-  await persistUser(u);
-  const count = staged.length;
-  staged = [];
-  renderAll();
-  toast(`Pushed ${count} transactions to ${u.name}`);
-}
-
-async function persistUser(u) {
-  localStorage.setItem(LOCAL_KEY, JSON.stringify(users));
-  const payload = {
-    name: u.name,
-    email: u.email,
-    phone: u.phone,
-    currency: u.currency,
-    kyc: u.kyc,
-    tier: u.tier,
-    limits: u.limits,
-    account: u.account,
-    txs: u.txs,
-    cards: u.cards,
-    loans: u.loans
-  };
-  try {
-    await db.collection("users").doc(u.uid).set(payload, { merge: true });
-  } catch (e) { console.warn("Firestore write:", e.message); }
-  try {
-    await rtdb.ref("users/" + u.uid).update(payload);
-  } catch (e) { console.warn("RTDB write:", e.message); }
 }
 
 async function saveUserEdits(e) {
   e.preventDefault();
   const u = getSelectedUser();
   if (!u) return;
-  u.name = document.getElementById("edName").value.trim();
-  u.account.number = document.getElementById("edAcctNum").value.trim();
-  u.currency = document.getElementById("edCur").value;
-  u.account.balance = Number(document.getElementById("edBal").value) || 0;
-  u.account.status = document.getElementById("edStatus").value;
-  u.kyc = document.getElementById("edKyc").value;
-  await persistUser(u);
-  renderAll();
-  toast("Client account updated");
+
+  const updates = {
+    name: document.getElementById("edName").value.trim(),
+    currency: document.getElementById("edCur").value,
+    kyc: document.getElementById("edKyc").value,
+    "account.number": document.getElementById("edAcctNum").value.trim(),
+    "account.balance": Number(document.getElementById("edBal").value) || 0,
+    "account.status": document.getElementById("edStatus").value
+  };
+
+  try {
+    await db.collection("users").doc(u.uid).update(updates);
+    toast("Client account updated in Firestore");
+  } catch (err) {
+    toast("Update failed: " + err.message);
+  }
+}
+
+async function toggleTxStatus(idx, newStatus) {
+  const u = getSelectedUser();
+  if (!u) return;
+  const updatedTxs = [...u.txs];
+  updatedTxs[idx] = { ...updatedTxs[idx], status: newStatus };
+  try {
+    await db.collection("users").doc(u.uid).update({ txs: updatedTxs });
+    toast(`Marked transaction ${newStatus}`);
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
 }
 
 async function deleteLedgerTx(idx) {
   const u = getSelectedUser();
   if (!u) return;
-  u.txs.splice(idx, 1);
-  await persistUser(u);
-  renderAll();
-  toast("Transaction removed");
-}
-
-async function wipeUserLedger() {
-  const u = getSelectedUser();
-  if (!u) return;
-  u.txs = [];
-  await persistUser(u);
-  renderAll();
-  toast("Cleared transaction history");
+  const updatedTxs = u.txs.filter((_, i) => i !== idx);
+  try {
+    await db.collection("users").doc(u.uid).update({ txs: updatedTxs });
+    toast("Transaction deleted");
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
 }
 
 function renderAll() {
@@ -1072,16 +988,18 @@ function renderAll() {
   document.getElementById("kpiUsers").textContent = users.length;
 
   const sel = document.getElementById("userSelect");
-  sel.innerHTML = users.map(usr => `<option value="${esc(usr.uid)}" ${usr.uid === selectedUid ? "selected" : ""}>${esc(usr.name)} — ${esc(usr.account.number)} (${fmtMoney(usr.account.balance, usr.currency)})</option>`).join("");
+  sel.innerHTML = users.length
+    ? users.map(usr => `<option value="${esc(usr.uid)}" ${usr.uid === selectedUid ? "selected" : ""}>${esc(usr.name)} — ${esc(usr.account.number)} (${fmtMoney(usr.account.balance, usr.currency)})</option>`).join("")
+    : `<option value="">No registered clients found in Firestore</option>`;
 
   if (u) {
     const lim = u.limits || TIER_PRESETS["Essential"];
     document.getElementById("kpiClient").textContent = u.name;
-    document.getElementById("kpiAcct").textContent = `Acct #${u.account.number} · ${u.txs.length} saved txs`;
+    document.getElementById("kpiAcct").textContent = `Acct #${u.account.number} · ${u.txs.length} txs`;
     document.getElementById("kpiBal").textContent = fmtMoney(u.account.balance, u.currency);
     document.getElementById("kpiStatus").textContent = `Status: ${u.account.status} · KYC: ${u.kyc}`;
     document.getElementById("kpiTier").textContent = u.tier;
-    document.getElementById("kpiWireCap").textContent = `Daily Cap: ${fmtMoney(lim.dailyWireLimit, u.currency)}`;
+    document.getElementById("kpiWireCap").textContent = `Cap: ${fmtMoney(lim.dailyWireLimit, u.currency)}`;
 
     document.getElementById("limClientName").textContent = u.name;
     document.getElementById("limTier").value = u.tier;
@@ -1094,11 +1012,11 @@ function renderAll() {
     highlightPreset(u.tier);
 
     document.getElementById("sumTier").textContent = u.tier;
-    document.getElementById("sumLockBadge").textContent = lim.overrideLocked ? "Override Locked" : "Standard Schedule";
+    document.getElementById("sumLockBadge").textContent = lim.overrideLocked ? "Locked" : "Standard";
     document.getElementById("sumDailyWire").textContent = fmtMoney(lim.dailyWireLimit, u.currency);
     document.getElementById("sumSingleTx").textContent = fmtMoney(lim.singleTxLimit, u.currency);
     document.getElementById("sumMinBal").textContent = fmtMoney(lim.minBalance, u.currency);
-    document.getElementById("sumFees").textContent = `${fmtMoney(lim.wireFee, u.currency)} Wire · ${fmtMoney(lim.intraFee, u.currency)} Local`;
+    document.getElementById("sumFees").textContent = `${fmtMoney(lim.wireFee, u.currency)} · ${fmtMoney(lim.intraFee, u.currency)}`;
 
     document.getElementById("edName").value = u.name;
     document.getElementById("edAcctNum").value = u.account.number;
@@ -1107,7 +1025,7 @@ function renderAll() {
     document.getElementById("edStatus").value = u.account.status;
     document.getElementById("edKyc").value = u.kyc;
 
-    document.getElementById("ledgerSubtitle").textContent = `${u.name} (${u.email}) — ${u.txs.length} total records`;
+    document.getElementById("ledgerSubtitle").textContent = `${u.name} (${u.email}) — ${u.txs.length} records`;
     const lBody = document.getElementById("ledgerBody");
     lBody.innerHTML = u.txs.length ? u.txs.map((tx, idx) => `
       <tr>
@@ -1115,13 +1033,15 @@ function renderAll() {
         <td>${fmtDate(tx.at)}</td>
         <td>${esc(tx.type)}</td>
         <td><b>${esc(tx.beneficiary)}</b></td>
-        <td style="font-size:.8rem;color:var(--slate)">${esc(tx.bank)}</td>
         <td style="font-size:.82rem">${esc(tx.description)}</td>
         <td class="${tx.amount < 0 ? "neg" : "pos"}">${tx.amount > 0 ? "+" : ""}${fmtMoney(tx.amount, u.currency)}</td>
         <td><span class="badge ${tx.status === "Pending" ? "pend" : "ok"}">${esc(tx.status)}</span></td>
-        <td><button type="button" class="btn btn-outline btn-sm" onclick="deleteLedgerTx(${idx})">Delete</button></td>
+        <td style="display:flex;gap:.35rem">
+          ${tx.status === "Pending" ? `<button type="button" class="btn btn-outline btn-sm" style="color:var(--green)" onclick="toggleTxStatus(${idx},'Successful')">Approve</button>` : ""}
+          <button type="button" class="btn btn-outline btn-sm" style="color:var(--crimson)" onclick="deleteLedgerTx(${idx})">Delete</button>
+        </td>
       </tr>
-    `).join("") : `<tr><td colspan="9" style="text-align:center;color:var(--slate);padding:2rem">No transactions saved on this account yet.</td></tr>`;
+    `).join("") : `<tr><td colspan="8" style="text-align:center;color:var(--slate);padding:2rem">No transactions on this account.</td></tr>`;
   }
 
   renderStaged();
@@ -1135,7 +1055,7 @@ function renderUsersTable() {
     u.email.toLowerCase().includes(q) ||
     u.account.number.includes(q)
   );
-  document.getElementById("usersBody").innerHTML = filtered.map(u => `
+  document.getElementById("usersBody").innerHTML = filtered.length ? filtered.map(u => `
     <tr style="${u.uid === selectedUid ? "background:#f8fafc" : ""}">
       <td>
         <b>${esc(u.name)}</b>
@@ -1144,12 +1064,10 @@ function renderUsersTable() {
       <td><span class="badge tier">${esc(u.tier)}</span></td>
       <td><b>${fmtMoney(u.account.balance, u.currency)}</b></td>
       <td><span class="badge ${u.account.status === "Active" ? "ok" : "bad"}">${esc(u.account.status)}</span></td>
-      <td><button type="button" class="btn btn-outline btn-sm" onclick="selectUser('${esc(u.uid)}');toast('Selected ${esc(u.name)}')">Select</button></td>
+      <td><button type="button" class="btn btn-outline btn-sm" onclick="selectUser('${esc(u.uid)}')">Select</button></td>
     </tr>
-  `).join("");
+  `).join("") : `<tr><td colspan="5" style="text-align:center;color:var(--slate);padding:2rem">No matching users.</td></tr>`;
 }
-
-syncUsers();
 </script>
 </body>
 </html>
