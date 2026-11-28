@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apex Trust Bank | Admin Operations</title>
+<style>
+:root{--navy:#0a1628;--navy2:#112542;--red:#c41230;--gold:#c9a84c;--bg:#f3f6fb;--ink:#17243a;--muted:#718096;--line:#e5eaf1;--white:#fff;--green:#14804a;--amber:#a96500;--shadow:0 12px 32px rgba(15,35,65,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+#authGate{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#071426,#18375d)}.login{width:min(420px,100%);background:#fff;border-radius:18px;padding:30px;box-shadow:var(--shadow)}.brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}.brand-mark{width:44px;height:44px;border-radius:12px;background:var(--red);display:grid;place-items:center;color:white;font-weight:900;font-size:19px}.brand h1{font-size:17px;margin:0;color:var(--navy)}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.field{display:grid;gap:6px;margin:13px 0}.field label{font-size:12px;font-weight:700;color:#526176}.field input,.field select,.toolbar input,.toolbar select{width:100%;padding:11px 12px;border:1px solid #dbe2eb;border-radius:9px;background:white;color:var(--ink);outline:none}.field input:focus,.toolbar input:focus{border-color:#7697c5;box-shadow:0 0 0 3px #dce8f8}.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:700}.btn-primary{background:var(--red);color:white}.btn-dark{background:var(--navy);color:white}.btn-light{background:#edf2f8;color:var(--navy)}.btn-gold{background:var(--gold);color:#1b2432}.btn:disabled{opacity:.5;cursor:not-allowed}.login .btn{width:100%;margin-top:8px}.hint{font-size:12px;color:var(--muted);margin-top:14px}
+#adminApp{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:250px;background:var(--navy);color:white;padding:22px 16px;display:flex;flex-direction:column;z-index:5}.sidebar .brand h1{color:white}.sidebar .brand p{color:#a9b8ca}.nav-label{color:#8194ae;text-transform:uppercase;font-size:10px;letter-spacing:1.4px;font-weight:800;padding:20px 10px 8px}.nav button{width:100%;text-align:left;color:#c5d0df;background:transparent;border:0;padding:11px 12px;border-radius:9px;margin:2px 0;font-weight:600}.nav button.active,.nav button:hover{background:#1c3556;color:white}.nav button span{display:inline-block;width:25px}.side-bottom{margin-top:auto;border-top:1px solid #29405e;padding-top:15px}.admin-mini{font-size:11px;color:#9eafc4;overflow-wrap:anywhere;margin:0 0 10px}
+.main{margin-left:250px;padding:26px;max-width:1600px}.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.topbar h2{font-size:24px;margin:0;color:var(--navy)}.topbar p{margin:4px 0 0;color:var(--muted)}.top-actions{display:flex;gap:8px;align-items:center}.pill{border-radius:30px;background:#e9f6ee;color:var(--green);padding:6px 10px;font-size:11px;font-weight:800}.grid{display:grid;gap:16px}.kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 12px rgba(15,35,65,.025)}.kpi-label{font-size:12px;color:var(--muted);font-weight:700}.kpi-value{font-size:25px;font-weight:800;color:var(--navy);margin:7px 0 2px}.kpi-note{font-size:11px;color:var(--muted)}.section{display:none}.section.active{display:block}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 15px}.section-head h3{font-size:18px;margin:0;color:var(--navy)}.section-head p{margin:3px 0 0;color:var(--muted);font-size:12px}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:13px}.toolbar input{max-width:290px}.toolbar select{width:auto;min-width:145px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px}table{border-collapse:collapse;width:100%;min-width:720px;background:white}th,td{padding:12px 13px;text-align:left;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap}th{background:#f8fafc;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.6px}tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.status{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf2f7;color:#526176;font-size:10px;font-weight:800}.status.active,.status.completed,.status.approved{background:#e8f6ed;color:var(--green)}.status.pending,.status.review{background:#fff4df;color:var(--amber)}.status.blocked,.status.failed,.status.rejected{background:#fdebed;color:#b42336}.two-col{grid-template-columns:1.2fr .8fr}.notice{padding:12px 14px;border-radius:10px;background:#fff8e8;border:1px solid #f3dfb2;color:#785116;font-size:12px;margin:0 0 15px}.empty{padding:28px;text-align:center;color:var(--muted)}.statline{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;font-size:13px}.statline:last-child{border:0}.generator-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.generator-grid .field{margin:5px 0 10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.small{font-size:11px}.account-action{padding:7px 9px;font-size:11px}.toast{position:fixed;right:18px;bottom:18px;background:var(--navy);color:white;padding:12px 16px;border-radius:10px;box-shadow:var(--shadow);z-index:20;max-width:min(420px,90vw)}.mobile-menu{display:none}
+@media(max-width:1050px){.kpis{grid-template-columns:repeat(2,1fr)}.generator-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.sidebar{width:100%;height:auto;inset:0 0 auto;padding:10px 14px;position:sticky}.sidebar .brand{margin:0}.sidebar .brand-mark{width:36px;height:36px}.nav-label,.side-bottom{display:none}.nav{display:flex;overflow:auto;gap:4px;margin-top:9px}.nav button{white-space:nowrap;width:auto;padding:8px 10px;font-size:11px}.nav button span{width:auto;margin-right:4px}.main{margin:0;padding:17px 13px}.topbar{align-items:flex-start}.topbar h2{font-size:20px}.top-actions{flex-direction:column;align-items:flex-end}.kpis{gap:9px}.card{padding:13px}.kpi-value{font-size:21px}.two-col,.generator-grid{grid-template-columns:1fr}.section-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div id="authGate">
+  <form class="login" id="loginForm">
+    <div class="brand"><div class="brand-mark">AT</div><div><h1>APEX TRUST BANK</h1><p>Administration Portal</p></div></div>
+    <h2 style="margin:0 0 4px;color:#0a1628">Administrator sign in</h2>
+    <p class="muted" style="margin:0 0 18px">Use your authorized Firebase Authentication account.</p>
+    <div class="field"><label for="email">EMAIL ADDRESS</label><input id="email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="password">PASSWORD</label><input id="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn btn-primary" type="submit" id="loginBtn">Sign in securely</button>
+    <p class="hint">Access is restricted to the configured administrator UID. Firestore rules must enforce this restriction too.</p>
+  </form>
+</div>
+
+<div id="adminApp" class="hidden">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">AT</div><div><h1>APEX TRUST BANK</h1><p>Admin Operations</p></div></div>
+  <div class="nav-label">Administration</div>
+  <nav class="nav">
+    <button class="active" data-view="overview"><span>▦</span>Overview</button>
+    <button data-view="clients"><span>♙</span>Client Accounts</button>
+    <button data-view="transactions"><span>⇄</span>Transactions</button>
+    <button data-view="generator"><span>⚙</span>Transaction Generator</button>
+    <button data-view="limits"><span>⌁</span>Limits & Fees</button>
+    <button data-view="ledger"><span>▤</span>Client Ledger</button>
+    <button data-view="approvals"><span>✓</span>Approvals</button>
+    <button data-view="audit"><span>◷</span>Audit Log</button>
+  </nav>
+  <div class="side-bottom"><p class="admin-mini" id="adminIdentity">Signed in</p><button class="btn btn-light" id="signOutBtn" style="width:100%">Sign out</button></div>
+</aside>
+
+<main class="main">
+<header class="topbar"><div><h2 id="pageTitle">Operations overview</h2><p id="pageSubtitle">Live monitoring of authorized account records.</p></div><div class="top-actions"><span class="pill" id="connectionState">Connecting…</span><button class="btn btn-light" id="refreshBtn">↻ Refresh</button></div></header>
+
+<section class="section active" id="view-overview">
+  <div class="grid kpis">
+    <div class="card"><div class="kpi-label">REGISTERED CLIENTS</div><div class="kpi-value" id="kpiClients">—</div><div class="kpi-note">Visible authorized user records</div></div>
+    <div class="card"><div class="kpi-label">ACTIVE ACCOUNTS</div><div class="kpi-value" id="kpiActive">—</div><div class="kpi-note">Based on account status field</div></div>
+    <div class="card"><div class="kpi-label">TRANSACTION RECORDS</div><div class="kpi-value" id="kpiTx">—</div><div class="kpi-note">Existing records only</div></div>
+    <div class="card"><div class="kpi-label">PENDING RECORDS</div><div class="kpi-value" id="kpiPending">—</div><div class="kpi-note">Requires independent review</div></div>
+  </div>
+  <div class="grid two-col">
+    <div class="card"><div class="section-head"><div><h3>Recent account records</h3><p>Latest client documents returned by Firestore.</p></div></div><div class="table-wrap"><table><thead><tr><th>Client</th><th>Account</th><th>Status</th><th>Currency</th></tr></thead><tbody id="recentClients"></tbody></table></div></div>
+    <div class="card"><h3 style="margin:0 0 8px">System status</h3><div class="statline"><span>Firebase Authentication</span><b id="authStatus">Checking</b></div><div class="statline"><span>Firestore listener</span><b id="dbStatus">Waiting</b></div><div class="statline"><span>Financial write access</span><b>Disabled</b></div><div class="statline"><span>Test generator</span><b>Local preview only</b></div><p class="muted small">This dashboard monitors records. It does not originate, settle, reverse or alter customer payments.</p></div>
+  </div>
+</section>
+
+<section class="section" id="view-clients">
+  <div class="section-head"><div><h3>Live client accounts</h3><p>Account lifecycle controls submit to a trusted backend; they do not write directly from this browser.</p></div></div><div class="notice"><b>Account controls:</b> Approve, decline, freeze/unfreeze and deactivate are displayed here. They remain unavailable until a secure backend endpoint is configured and deployed. “Delete” is implemented as deactivation so financial history is retained.</div>
+  <div class="toolbar"><input id="clientSearch" placeholder="Search name, email, account or UID…"><select id="clientStatus"><option value="">All account statuses</option><option>active</option><option>pending</option><option>blocked</option><option>frozen</option></select></div>
+  <div class="table-wrap"><table><thead><tr><th>Client</th><th>Email</th><th>Account number</th><th>Balance</th><th>Tier</th><th>Status</th><th>KYC</th><th>UID</th><th>Account actions</th></tr></thead><tbody id="clientsBody"></tbody></table></div>
+</section>
+
+<section class="section" id="view-transactions">
+  <div class="section-head"><div><h3>Transaction records</h3><p>Transactions read from existing client documents.</p></div><button class="btn btn-light" id="exportRealTx">Export visible records CSV</button></div>
+  <div class="toolbar"><input id="txSearch" placeholder="Search reference, client or description…"><select id="txType"><option value="">All transaction types</option><option>credit</option><option>debit</option><option>transfer</option><option>deposit</option><option>withdrawal</option></select><select id="txStatus"><option value="">All statuses</option><option>pending</option><option>completed</option><option>approved</option><option>failed</option><option>rejected</option></select></div>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Client</th><th>Reference</th><th>Type</th><th>Description</th><th>Amount</th><th>Status</th><th>Source</th></tr></thead><tbody id="transactionsBody"></tbody></table></div>
+</section>
+
+<section class="section" id="view-generator">
+  <div class="section-head"><div><h3>Transaction generator</h3><p>Create clearly marked sample records for interface testing.</p></div></div>
+  <div class="notice"><b>Test mode only:</b> generated records stay in this browser session. They are not written to Firestore, are not customer payments, and never change account balances. Do not present sample records as genuine bank transactions.</div>
+  <div class="card">
+    <div class="grid generator-grid">
+      <div class="field"><label>NUMBER OF SAMPLE RECORDS</label><input type="number" id="genCount" min="1" max="100" value="5"></div>
+      <div class="field"><label>TRANSACTION TYPE</label><select id="genType"><option value="mixed">Mixed sample types</option><option value="deposit">Deposit</option><option value="withdrawal">Withdrawal</option><option value="transfer">Transfer</option><option value="fee">Fee</option></select></div>
+      <div class="field"><label>CURRENCY</label><select id="genCurrency"><option>NGN</option><option>USD</option><option>GBP</option><option>EUR</option></select></div>
+      <div class="field"><label>MINIMUM SAMPLE AMOUNT</label><input type="number" id="genMin" min="1" value="1000"></div>
+      <div class="field"><label>MAXIMUM SAMPLE AMOUNT</label><input type="number" id="genMax" min="1" value="50000"></div>
+      <div class="field"><label>DEMO DESCRIPTION</label><input id="genDescription" value="SAMPLE — NOT A REAL TRANSACTION"></div>
+    </div>
+    <div class="actions"><button class="btn btn-primary" id="generateBtn">Generate sample records</button><button class="btn btn-light" id="clearSamples">Clear samples</button><button class="btn btn-dark" id="exportSamples">Export samples CSV</button></div>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="section-head"><div><h3>Generated sample records</h3><p id="sampleCount">0 sample records in this session.</p></div></div><div class="table-wrap"><table><thead><tr><th>Generated</th><th>Sample reference</th><th>Type</th><th>Description</th><th>Amount</th><th>Label</th></tr></thead><tbody id="samplesBody"><tr><td colspan="6" class="empty">No sample records generated.</td></tr></tbody></table></div></div>
+</section>
+
+<section class="section" id="view-limits">
+  <div class="section-head"><div><h3>Limits & fee overview</h3><p>Displays saved settings where present; edits are disabled in this browser panel.</p></div></div>
+  <div class="notice">Changing financial limits or fees requires an authenticated server-side workflow, authorization checks and an audit record. This panel is read-only.</div>
+  <div class="table-wrap"><table><thead><tr><th>Client</th><th>Tier</th><th>Daily transfer limit</th><th>Single transfer limit</th><th>Transfer fee</th><th>Currency</th></tr></thead><tbody id="limitsBody"></tbody></table></div>
+</section>
+
+<section class="section" id="view-ledger">
+  <div class="section-head"><div><h3>Client ledger</h3><p>Read-only ledger view aggregated from stored transaction arrays.</p></div></div>
+  <div class="toolbar"><input id="ledgerSearch" placeholder="Search client or reference…"></div>
+  <div class="table-wrap"><table><thead><tr><th>Client</th><th>Account</th><th>Date</th><th>Reference</th><th>Details</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead><tbody id="ledgerBody"></tbody></table></div>
+</section>
+
+<section class="section" id="view-approvals">
+  <div class="section-head"><div><h3>Approvals centre</h3><p>Pending records surfaced for review; no approve/reject action is exposed.</p></div></div>
+  <div class="notice">Do not approve a transaction based only on a browser-side record. Confirm the payment through the trusted payment processor or banking ledger, then use a secured backend approval workflow.</div>
+  <div class="table-wrap"><table><thead><tr><th>Client</th><th>Reference</th><th>Type</th><th>Amount</th><th>Date</th><th>Status</th></tr></thead><tbody id="approvalsBody"></tbody></table></div>
+</section>
+
+<section class="section" id="view-audit">
+  <div class="section-head"><div><h3>Session audit log</h3><p>Administrative viewing and sample-generation events in this browser session.</p></div><button class="btn btn-light" id="exportAudit">Export session log</button></div>
+  <div class="notice">This is a local session log, not a tamper-proof compliance audit log. Production audit records must be written by a trusted server.</div>
+  <div class="table-wrap"><table><thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Details</th></tr></thead><tbody id="auditBody"></tbody></table></div>
+</section>
+</main>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+/* Firebase web app configuration. This client config is not a service-account secret.
+   Never put a Firebase service-account private key in this file. */
+const firebaseConfig = {
+  apiKey: "AIzaSyBAkKD12f3xMp-CeYS8uKecrlgcFvDUL3Q",
+  authDomain: "project-7545066399328472614.firebaseapp.com",
+  databaseURL: "https://project-7545066399328472614-default-rtdb.firebaseio.com",
+  projectId: "project-7545066399328472614",
+  storageBucket: "project-7545066399328472614.firebasestorage.app",
+  messagingSenderId: "671856092924",
+  appId: "1:671856092924:web:0908cc7b8c1e0e53f69979"
+};
+const ADMIN_UID = "oGXnXJrQi6NeNVPLCoSadLWM2CF2";
+/* Set this to your trusted HTTPS backend endpoint after deploying it.
+   Backend must verify Firebase ID token + admin custom claim, authorize the action,
+   validate target account state, update Firestore transactionally, and write an
+   immutable audit event. Never expose service-account credentials in this file.
+   The "deactivate" action should disable the account while retaining its ledger. */
+const ADMIN_ACTIONS_ENDPOINT = "";
+let auth, db, unsubscribeUsers = null, users = [], sampleTransactions = [], auditEntries = [];
+let allTransactions = [];
+
+const $ = id => document.getElementById(id);
+const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = (amount,currency="NGN") => {
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return "—";
+  try { return new Intl.NumberFormat(undefined,{style:"currency",currency,maximumFractionDigits:2}).format(n); }
+  catch { return `${currency} ${n.toLocaleString()}`; }
+};
+const dateText = value => {
+  if (!value) return "—";
+  try {
+    const d = value.toDate ? value.toDate() : (value.seconds ? new Date(value.seconds*1000) : new Date(value));
+    return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
+  } catch { return "—"; }
+};
+function toast(message){$("toast").textContent=message;$("toast").classList.remove("hidden");setTimeout(()=>$("toast").classList.add("hidden"),3500);}
+function logAction(action,details=""){auditEntries.unshift({time:new Date(),admin:auth?.currentUser?.email||"Administrator",action,details});renderAudit();}
+function normalizeUser(doc){
+  const d=doc.data()||{}, account=d.account||{};
+  const txRaw=d.txs??d.transactions??[];
+  const txs=Array.isArray(txRaw)?txRaw:(txRaw&&typeof txRaw==="object"?Object.values(txRaw):[]);
+  return {uid:doc.id,raw:d,name:d.name||d.fullName||d.displayName||"Unnamed client",email:d.email||"",phone:d.phone||"",accountNumber:account.accountNumber||d.accountNumber||"—",balance:account.balance??d.balance??0,currency:account.currency||d.currency||"NGN",status:String(account.status||d.accountStatus||d.status||"unknown").toLowerCase(),tier:d.tier||"—",kyc:d.kyc?.status||d.kyc||"—",limits:d.limits||{},txs};
+}
+function flattenTransactions(){
+  allTransactions=[];
+  users.forEach(u=>u.txs.forEach((tx,index)=>{
+    if(!tx||typeof tx!=="object")return;
+    allTransactions.push({client:u.name,uid:u.uid,account:u.accountNumber,reference:tx.reference||tx.ref||tx.id||`stored-${index+1}`,type:String(tx.type||tx.transactionType||"unknown").toLowerCase(),description:tx.description||tx.note||tx.narration||"—",amount:Number(tx.amount??tx.value??0),currency:tx.currency||u.currency,date:tx.date||tx.createdAt||tx.timestamp,status:String(tx.status||"unknown").toLowerCase(),source:"Firestore"});
+  }));
+}
+function renderOverview(){
+  $("kpiClients").textContent=users.length;
+  $("kpiActive").textContent=users.filter(u=>u.status==="active").length;
+  $("kpiTx").textContent=allTransactions.length;
+  $("kpiPending").textContent=allTransactions.filter(t=>t.status==="pending").length;
+  $("recentClients").innerHTML=users.slice(0,7).map(u=>`<tr><td>${safe(u.name)}</td><td>${safe(u.accountNumber)}</td><td><span class="status ${safe(u.status)}">${safe(u.status)}</span></td><td>${safe(u.currency)}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">No client records found.</td></tr>';
+}
+function renderClients(){
+  const q=$("clientSearch").value.toLowerCase(), status=$("clientStatus").value;
+  const rows=users.filter(u=>(!status||u.status===status)&&[u.name,u.email,u.accountNumber,u.uid].join(" ").toLowerCase().includes(q));
+  $("clientsBody").innerHTML=rows.map(u=>`<tr><td>${safe(u.name)}</td><td>${safe(u.email)}</td><td>${safe(u.accountNumber)}</td><td>${safe(money(u.balance,u.currency))}</td><td>${safe(u.tier)}</td><td><span class="status ${safe(u.status)}">${safe(u.status)}</span></td><td>${safe(typeof u.kyc==="object"?JSON.stringify(u.kyc):u.kyc)}</td><td title="${safe(u.uid)}">${safe(u.uid.slice(0,12))}…</td><td><div class="actions" style="margin:0;min-width:260px"><button class="btn btn-light account-action" data-action="approve" data-uid="${safe(u.uid)}" ${u.status==="active"?"disabled":""}>Approve</button><button class="btn btn-light account-action" data-action="decline" data-uid="${safe(u.uid)}">Decline</button><button class="btn btn-light account-action" data-action="freeze" data-uid="${safe(u.uid)}">${u.status==="frozen"?"Unfreeze":"Freeze"}</button><button class="btn btn-light account-action" data-action="deactivate" data-uid="${safe(u.uid)}">Deactivate</button></div></td></tr>`).join("")||'<tr><td colspan="9" class="empty">No matching client records.</td></tr>';
+}
+function renderTransactions(){
+  const q=$("txSearch").value.toLowerCase(), type=$("txType").value, status=$("txStatus").value;
+  const rows=allTransactions.filter(t=>(!type||t.type===type)&&(!status||t.status===status)&&[t.client,t.reference,t.description,t.uid].join(" ").toLowerCase().includes(q));
+  $("transactionsBody").innerHTML=rows.map(t=>`<tr><td>${safe(dateText(t.date))}</td><td>${safe(t.client)}</td><td>${safe(t.reference)}</td><td>${safe(t.type)}</td><td>${safe(t.description)}</td><td>${safe(money(t.amount,t.currency))}</td><td><span class="status ${safe(t.status)}">${safe(t.status)}</span></td><td>${safe(t.source)}</td></tr>`).join("")||'<tr><td colspan="8" class="empty">No matching transaction records.</td></tr>';
+}
+function renderLimits(){
+  $("limitsBody").innerHTML=users.map(u=>{const l=u.limits||{};return `<tr><td>${safe(u.name)}</td><td>${safe(u.tier)}</td><td>${safe(l.dailyTransfer??l.dailyWire??l.dailyLimit??"—")}</td><td>${safe(l.singleTransfer??l.singleWire??l.perTransaction??"—")}</td><td>${safe(l.transferFee??l.wireFee??"—")}</td><td>${safe(u.currency)}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty">No client limit records found.</td></tr>';
+}
+function renderLedger(){
+  const q=$("ledgerSearch").value.toLowerCase();
+  const rows=allTransactions.filter(t=>[t.client,t.reference,t.account,t.description].join(" ").toLowerCase().includes(q));
+  $("ledgerBody").innerHTML=rows.map(t=>`<tr><td>${safe(t.client)}</td><td>${safe(t.account)}</td><td>${safe(dateText(t.date))}</td><td>${safe(t.reference)}</td><td>${safe(t.description)}</td><td>${safe(t.type)}</td><td>${safe(money(t.amount,t.currency))}</td><td><span class="status ${safe(t.status)}">${safe(t.status)}</span></td></tr>`).join("")||'<tr><td colspan="8" class="empty">No ledger records found.</td></tr>';
+}
+function renderApprovals(){
+  const rows=allTransactions.filter(t=>t.status==="pending");
+  $("approvalsBody").innerHTML=rows.map(t=>`<tr><td>${safe(t.client)}</td><td>${safe(t.reference)}</td><td>${safe(t.type)}</td><td>${safe(money(t.amount,t.currency))}</td><td>${safe(dateText(t.date))}</td><td><span class="status pending">pending review</span></td></tr>`).join("")||'<tr><td colspan="6" class="empty">No pending records found.</td></tr>';
+}
+function renderSamples(){
+  $("sampleCount").textContent=`${sampleTransactions.length} sample record(s) in this session.`;
+  $("samplesBody").innerHTML=sampleTransactions.map(t=>`<tr><td>${safe(dateText(t.date))}</td><td>${safe(t.reference)}</td><td>${safe(t.type)}</td><td>${safe(t.description)}</td><td>${safe(money(t.amount,t.currency))}</td><td><span class="status pending">TEST ONLY</span></td></tr>`).join("")||'<tr><td colspan="6" class="empty">No sample records generated.</td></tr>';
+}
+function renderAudit(){
+  $("auditBody").innerHTML=auditEntries.map(a=>`<tr><td>${safe(dateText(a.time))}</td><td>${safe(a.admin)}</td><td>${safe(a.action)}</td><td>${safe(a.details)}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">No actions recorded in this session.</td></tr>';
+}
+function renderAll(){flattenTransactions();renderOverview();renderClients();renderTransactions();renderLimits();renderLedger();renderApprovals();renderSamples();renderAudit();}
+function showView(view){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  $("view-"+view).classList.add("active");
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+  const labels={overview:["Operations overview","Live monitoring of authorized account records."],clients:["Client accounts","Read-only customer and account details."],transactions:["Transaction records","Existing transaction history."],generator:["Transaction generator","Local sample data for testing only."],limits:["Limits & fees","Read-only saved account settings."],ledger:["Client ledger","Read-only stored ledger entries."],approvals:["Approvals centre","Pending records for independent review."],audit:["Session audit log","Local administrative session activity."]};
+  $("pageTitle").textContent=labels[view][0];$("pageSubtitle").textContent=labels[view][1];logAction("Opened section",view);
+}
+function startListener(){
+  if(unsubscribeUsers)unsubscribeUsers();
+  $("dbStatus").textContent="Listening…";
+  unsubscribeUsers=db.collection("users").onSnapshot(snapshot=>{
+    users=snapshot.docs.map(normalizeUser);renderAll();$("dbStatus").textContent="Live";$("connectionState").textContent="Firestore live";$("connectionState").style.background="#e9f6ee";$("connectionState").style.color="#14804a";logAction("Firestore updated",`${users.length} user records loaded`);
+  },error=>{
+    console.error(error);$("dbStatus").textContent="Read failed";$("connectionState").textContent="Database error";toast("Could not read Firestore. Check the published security rules and user access.");
+  });
+}
+function enterApp(user){
+  $("authGate").classList.add("hidden");$("adminApp").classList.remove("hidden");
+  $("adminIdentity").textContent=`${user.email||"Administrator"}\nUID: ${user.uid}`;
+  $("authStatus").textContent="Authenticated";logAction("Signed in","Admin session started");startListener();
+}
+async function signOut(){
+  if(unsubscribeUsers)unsubscribeUsers();unsubscribeUsers=null;
+  await auth.signOut();users=[];allTransactions=[];sampleTransactions=[];auditEntries=[];$("adminApp").classList.add("hidden");$("authGate").classList.remove("hidden");$("password").value="";
+}
+function csvEscape(v){return `"${String(v??"").replace(/"/g,'""')}"`;}
+function downloadCSV(filename,rows){
+  if(!rows.length){toast("There are no records to export.");return;}
+  const csv=rows.map(r=>r.map(csvEscape).join(",")).join("\r\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+}
+function generateSamples(){
+  const count=Number($("genCount").value),min=Number($("genMin").value),max=Number($("genMax").value);
+  if(!Number.isInteger(count)||count<1||count>100||!Number.isFinite(min)||!Number.isFinite(max)||min<=0||max<min){toast("Enter a valid count (1–100) and valid amount range.");return;}
+  const chosen=$("genType").value,types=["deposit","withdrawal","transfer","fee"],currency=$("genCurrency").value,desc=$("genDescription").value.trim()||"SAMPLE — NOT A REAL TRANSACTION";
+  for(let i=0;i<count;i++){
+    const type=chosen==="mixed"?types[Math.floor(Math.random()*types.length)]:chosen;
+    const amount=Math.round((min+Math.random()*(max-min))*100)/100;
+    sampleTransactions.unshift({date:new Date(),reference:"TEST-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,7).toUpperCase(),type,description:desc,amount,currency,label:"TEST ONLY"});
+  }
+  renderSamples();logAction("Generated test transactions",`${count} local-only sample record(s)`);toast(`${count} sample record(s) generated locally. No customer records changed.`);
+}
+async function submitAccountAction(action, uid){
+  const target = users.find(u => u.uid === uid);
+  if (!target) { toast("Client record not found. Refresh and try again."); return; }
+  const labels = {approve:"approve this account", decline:"decline this account", freeze:"freeze this account", unfreeze:"unfreeze this account", deactivate:"deactivate this account"};
+  const label = labels[action] || action;
+  const reason = prompt(`Reason to ${label} for ${target.name} (${target.accountNumber}):`);
+  if (reason === null) return;
+  if (!reason.trim()) { toast("A reason is required for the audit trail."); return; }
+  if (!confirm(`Confirm: ${label}?\n\nClient: ${target.name}\nAccount: ${target.accountNumber}\nReason: ${reason.trim()}\n\nThis request will be sent to the secured backend.`)) return;
+  if (!ADMIN_ACTIONS_ENDPOINT) {
+    toast("Backend not configured. No account change was made. Configure ADMIN_ACTIONS_ENDPOINT after deploying the secure backend.");
+    logAction("Account action blocked", `${action} requested for ${uid}; backend endpoint not configured`);
+    return;
+  }
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser || currentUser.uid !== ADMIN_UID) throw new Error("Administrator session is not authorized.");
+    const token = await currentUser.getIdToken(true);
+    const response = await fetch(ADMIN_ACTIONS_ENDPOINT, {
+      method: "POST",
+      headers: {"Content-Type":"application/json", "Authorization":`Bearer ${token}`},
+      body: JSON.stringify({action, targetUid:uid, reason:reason.trim(), requestId:crypto.randomUUID()})
+    });
+    const result = await response.json().catch(()=>({}));
+    if (!response.ok) throw new Error(result.message || `Backend rejected request (${response.status}).`);
+    logAction("Account action submitted", `${action} for ${uid}; ${reason.trim()}`);
+    toast(result.message || "Account action accepted by the backend.");
+    if (unsubscribeUsers) startListener();
+  } catch (error) {
+    console.error(error);
+    toast(`Account action failed: ${error.message}`);
+    logAction("Account action failed", `${action} for ${uid}: ${error.message}`);
+  }
+}
+
+function initFirebase(){
+  try{
+    if(firebaseConfig.apiKey==="YOUR_WEB_API_KEY")throw new Error("Add your Firebase Web API key in firebaseConfig before use.");
+    firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();
+    auth.onAuthStateChanged(async user=>{
+      if(!user){$("authStatus").textContent="Signed out";return;}
+      if(user.uid!==ADMIN_UID){toast("This Firebase account is not authorized for this admin panel.");await auth.signOut();return;}
+      enterApp(user);
+    });
+  }catch(e){console.error(e);toast(e.message);$("connectionState").textContent="Setup required";}
+}
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!auth){toast("Firebase setup is incomplete. Add your Web API key first.");return;}
+  $("loginBtn").disabled=true;$("loginBtn").textContent="Signing in…";
+  try{const result=await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);if(result.user.uid!==ADMIN_UID){await auth.signOut();toast("Unauthorized administrator account.");}}
+  catch(err){toast(err.message||"Sign-in failed.");}
+  finally{$("loginBtn").disabled=false;$("loginBtn").textContent="Sign in securely";}
+});
+$("signOutBtn").addEventListener("click",()=>signOut().catch(e=>toast(e.message)));
+$("refreshBtn").addEventListener("click",()=>{if(auth.currentUser)startListener();});
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+["clientSearch","clientStatus"].forEach(id=>$(id).addEventListener("input",renderClients));
+["txSearch","txType","txStatus"].forEach(id=>$(id).addEventListener("input",renderTransactions));
+$("ledgerSearch").addEventListener("input",renderLedger);
+$("generateBtn").addEventListener("click",generateSamples);
+$("clearSamples").addEventListener("click",()=>{sampleTransactions=[];renderSamples();logAction("Cleared sample transactions","Local test records cleared");});
+$("exportSamples").addEventListener("click",()=>downloadCSV("apex-trust-test-transactions.csv",[["Date","Reference","Type","Description","Amount","Currency","Label"],...sampleTransactions.map(t=>[dateText(t.date),t.reference,t.type,t.description,t.amount,t.currency,"TEST ONLY"])]));
+$("exportRealTx").addEventListener("click",()=>downloadCSV("apex-trust-existing-transactions.csv",[["Date","Client","UID","Reference","Type","Description","Amount","Currency","Status"],...allTransactions.map(t=>[dateText(t.date),t.client,t.uid,t.reference,t.type,t.description,t.amount,t.currency,t.status])]));
+$("exportAudit").addEventListener("click",()=>downloadCSV("apex-trust-session-audit.csv",[["Time","Administrator","Action","Details"],...auditEntries.map(a=>[dateText(a.time),a.admin,a.action,a.details])]));
+$("clientsBody").addEventListener("click", event => {
+  const button = event.target.closest("button.account-action");
+  if (!button) return;
+  let action = button.dataset.action;
+  const target = users.find(u => u.uid === button.dataset.uid);
+  if (action === "freeze" && target?.status === "frozen") action = "unfreeze";
+  submitAccountAction(action, button.dataset.uid);
+});
+initFirebase();
+</script>
+</body>
+</html>
